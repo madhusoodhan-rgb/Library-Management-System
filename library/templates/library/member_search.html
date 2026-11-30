@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LAMS | Member Search</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f1f5f9; color: #172033; }
+        header { background: #111827; color: white; padding: 24px 6%; }
+        header a { color: #bfdbfe; }
+        main { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+        .card { background: white; padding: 22px; margin-bottom: 20px; border-radius: 14px; overflow-x: auto; }
+        input { padding: 12px; width: min(100%, 480px); border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+        button { padding: 12px 18px; background: #2563eb; color: white; border: 0; border-radius: 8px; cursor: pointer; font: inherit; }
+        table { width: 100%; border-collapse: collapse; min-width: 550px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>Member Search</h1>
+    <p><a href="/">Dashboard</a> · <a href="/circulation/">Circulation Desk</a> · <a href="/books/search/">Book Search</a></p>
+</header>
+<main>
+    <section class="card">
+        <h2>Find a Member</h2>
+        <form method="get">
+            <input type="search" name="q" value="{{ query }}" placeholder="Name, member ID, email, or member type">
+            <button type="submit">Search</button>
+            {% if query %}<a href="{% url 'member_search' %}">Clear</a>{% endif %}
+        </form>
+        {% if query %}
+            <p>Results for <strong>{{ query }}</strong>: {{ members|length }}</p>
+        {% else %}
+            <p>Showing all members: {{ members|length }}</p>
+        {% endif %}
+    </section>
+    <section class="card">
+        <table>
+            <thead>
+                <tr><th>Member ID</th><th>Name</th><th>Email</th><th>Member Type</th><th>Joined</th></tr>
+            </thead>
+            <tbody>
+                {% for member in members %}
+                    <tr>
+                        <td>{{ member.member_id }}</td>
+                        <td>{{ member.name }}</td>
+                        <td>{{ member.email }}</td>
+                        <td>{{ member.get_member_type_display }}</td>
+                        <td>{{ member.created_at|date:"M j, Y" }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="5">No matching members found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>

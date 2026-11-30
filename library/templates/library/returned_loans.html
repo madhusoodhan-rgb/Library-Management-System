@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Returned Loans | LAMS</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f3f6fb;
+            color: #192334;
+            margin: 0;
+            padding: 32px;
+        }
+        main {
+            max-width: 1000px;
+            margin: auto;
+            background: white;
+            padding: 28px;
+            border-radius: 18px;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        th, td {
+            text-align: left;
+            padding: 14px 10px;
+            border-bottom: 1px solid #dce2eb;
+        }
+        th { color: #657188; }
+        a {
+            color: #2858a8;
+            text-decoration: none;
+        }
+        .empty { color: #657188; padding: 24px 0; }
+    </style>
+</head>
+<body>
+<main>
+    <p><a href="/circulation/">← Back to Circulation Desk</a></p>
+    <h1>Returned Loans</h1>
+    <p>History of books returned to the library.</p>
+
+    {% if loans %}
+    <table>
+        <thead>
+            <tr>
+                <th>Book</th>
+                <th>Member</th>
+                <th>Issue date</th>
+                <th>Return date</th>
+                <th>Status</th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for loan in loans %}
+            <tr>
+                <td>{{ loan.book.title }}</td>
+                <td>{{ loan.member.name }}</td>
+                <td>{{ loan.issue_date }}</td>
+                <td>{{ loan.return_date|default:"—" }}</td>
+                <td>{{ loan.status|title }}</td>
+            </tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+        <p class="empty">
+            No returned books yet. Return a book from the Circulation Desk
+            to see it here.
+        </p>
+    {% endif %}
+</main>
+</body>
+</html>

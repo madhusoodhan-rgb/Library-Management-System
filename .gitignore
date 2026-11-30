@@ -1,0 +1,15 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+.env
+.DS_Store
+staticfiles/
+media/
+
+# Temporary backup files
+*.backup
+*.before*
+*working_backup*
+*indentation-error-backup*

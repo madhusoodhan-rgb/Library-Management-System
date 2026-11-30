@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Book Details</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 40px auto;
+            padding: 20px;
+            background: #f4f6f9;
+            color: #222;
+        }
+        .card {
+            background: white;
+            padding: 24px;
+            border-radius: 12px;
+            box-shadow: 0 2px 10px #0001;
+        }
+        h1 { color: #17365d; }
+        .label { font-weight: bold; }
+        a { color: #1459a6; }
+    </style>
+</head>
+<body>
+    <p><a href="/books/search/">← Back to Book Search</a></p>
+
+    <div class="card">
+        <h1>{{ book.title }}</h1>
+        <p><span class="label">Book ID:</span> {{ book.id }}</p>
+        <p><span class="label">Author:</span> {{ book.author }}</p>
+        <p><span class="label">ISBN:</span> {{ book.isbn }}</p>
+        <p><span class="label">Publisher:</span> {{ book.publisher|default:"Not specified" }}</p>
+        <p><span class="label">Category:</span> {{ book.category }}</p>
+        <p><span class="label">Total Copies:</span> {{ book.total_copies }}</p>
+    </div>
+
+    <section style="margin:24px 0;padding:20px;background:#f1f5f9;border-radius:12px;">
+        <h2>Book Availability</h2>
+        <p><strong>Total Copies:</strong> {{ book.total_copies }}</p>
+        <p><strong>Currently Issued:</strong> {{ issued_count }}</p>
+        <p><strong>Available Copies:</strong> {{ available_count }}</p>
+        <p><strong>Status:</strong>
+            {% if available_count > 0 %}
+                Available
+            {% else %}
+                All Copies Issued
+            {% endif %}
+        </p>
+    </section>
+
+</body>
+</html>

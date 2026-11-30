@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LAMS | Book Search</title>
+    <style>
+        * { box-sizing: border-box; }
+        body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background: #f1f5f9; color: #172033; }
+        header { background: #111827; color: white; padding: 24px 6%; }
+        header a { color: #bfdbfe; }
+        main { max-width: 1000px; margin: 30px auto; padding: 0 20px; }
+        .card { background: white; padding: 22px; margin-bottom: 20px; border-radius: 14px; overflow-x: auto; }
+        input { padding: 12px; width: min(100%, 480px); border: 1px solid #cbd5e1; border-radius: 8px; font: inherit; }
+        button { padding: 12px 18px; background: #2563eb; color: white; border: 0; border-radius: 8px; cursor: pointer; font: inherit; }
+        table { width: 100%; border-collapse: collapse; min-width: 600px; }
+        th, td { text-align: left; padding: 12px; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; }
+    
+        .search-wrap { position: relative; display: inline-block; width: min(100%, 480px); vertical-align: middle; }
+        .search-wrap input { width: 100%; }
+        .suggestions { position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 1000; background: white; border: 1px solid #cbd5e1; border-radius: 10px; box-shadow: 0 8px 24px #0002; max-height: 320px; overflow-y: auto; }
+        .suggestion-item { display: block; padding: 12px 14px; color: #172033; text-decoration: none; border-bottom: 1px solid #e2e8f0; }
+        .suggestion-item:hover, .suggestion-item:focus { background: #eff6ff; outline: none; }
+        .suggestion-title { display: block; font-weight: 600; }
+        .suggestion-meta { display: block; margin-top: 4px; color: #64748b; font-size: 13px; }
+        .no-suggestions { padding: 12px 14px; color: #64748b; }
+
+</style>
+</head>
+<body>
+<header>
+    <h1>Book Search</h1>
+    <p><a href="/">Dashboard</a> · <a href="/circulation/">Circulation Desk</a> · <a href="/members/search/">Member Search</a></p>
+</header>
+<main>
+    <section class="card">
+        <h2>Find a Book</h2>
+        <form method="get" autocomplete="off">
+            <div class="search-wrap">
+                <input type="search" id="bookSearchInput" name="q" value="{{ query }}" placeholder="Title, author, ISBN, or category" aria-label="Search books">
+                <div id="bookSuggestions" class="suggestions" hidden></div>
+            </div>
+            <button type="submit">Search</button>
+            {% if query %}<a href="{% url 'book_search' %}">Clear</a>{% endif %}
+        </form>
+        {% if query %}
+            <p>Results for <strong>{{ query }}</strong>: {{ books|length }}</p>
+        {% else %}
+            <p>Showing all books: {{ books|length }}</p>
+        {% endif %}
+    </section>
+    <section class="card">
+        <table>
+            <thead>
+                <tr><th>Title</th><th>Author</th><th>ISBN</th><th>Category</th><th>Total Copies</th><th>Issued</th><th>Available</th></tr>
+            </thead>
+            <tbody>
+                {% for book in books %}
+                    <tr>
+                        <td><a href="/books/{{ book.id }}/">{{ book.title }}</a></td>
+                        <td>{{ book.author }}</td>
+                        <td>{{ book.isbn }}</td>
+                        <td>{{ book.category }}</td>
+                        <td>{{ book.total_copies }}</td>
+                        <td>{{ book.issued_count }}</td>
+                        <td>{{ book.available_count }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="7">No matching books found.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</main>
+
+<script>
+(() => {
+    const input = document.getElementById("bookSearchInput");
+    const box = document.getElementById("bookSuggestions");
+    if (!input || !box) return;
+
+    const endpoint = "{% url 'book_live_search' %}";
+    let timer;
+    let controller;
+
+    function hide() {
+        box.hidden = true;
+        box.replaceChildren();
+    }
+
+    function showMessage(message) {
+        box.replaceChildren();
+        const row = document.createElement("div");
+        row.className = "no-suggestions";
+        row.textContent = message;
+        box.appendChild(row);
+        box.hidden = false;
+    }
+
+    input.addEventListener("input", () => {
+        clearTimeout(timer);
+        if (controller) controller.abort();
+
+        const query = input.value.trim();
+        if (query.length < 2) {
+            hide();
+            return;
+        }
+
+        timer = setTimeout(async () => {
+            controller = new AbortController();
+            try {
+                const response = await fetch(
+                    endpoint + "?q=" + encodeURIComponent(query),
+                    { signal: controller.signal }
+                );
+                if (!response.ok) throw new Error("Search failed");
+                const data = await response.json();
+
+                box.replaceChildren();
+                if (!data.results || data.results.length === 0) {
+                    showMessage("No matching books found");
+                    return;
+                }
+
+                for (const book of data.results) {
+                    const link = document.createElement("a");
+                    link.className = "suggestion-item";
+                    link.setAttribute("role", "option");
+                    link.href = "/books/" + encodeURIComponent(book.id) + "/";
+
+                    const title = document.createElement("span");
+                    title.className = "suggestion-title";
+                    title.textContent = book.title || "Untitled";
+
+                    const meta = document.createElement("span");
+                    meta.className = "suggestion-meta";
+                    meta.textContent = [
+                        book.author,
+                        book.isbn ? "ISBN: " + book.isbn : "",
+                        book.category
+                    ].filter(Boolean).join(" · ");
+
+                    link.append(title, meta);
+                    box.appendChild(link);
+                }
+                box.hidden = false;
+            } catch (error) {
+                if (error.name !== "AbortError") hide();
+            }
+        }, 200);
+    });
+
+    document.addEventListener("click", event => {
+        if (!event.target.closest(".search-wrap")) hide();
+    });
+
+    input.addEventListener("keydown", event => {
+        if (event.key === "Escape") hide();
+    });
+})();
+</script>
+
+</body>
+</html>

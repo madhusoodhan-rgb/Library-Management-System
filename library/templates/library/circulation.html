@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>LAMS | Circulation Desk</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #f1f5f9;
+            color: #172033;
+        }
+        header { background: #111827; color: white; padding: 24px 6%; }
+        header h1 { margin: 0 0 8px; }
+        header a { color: #bfdbfe; margin-right: 18px; }
+        main { max-width: 1100px; margin: 30px auto; padding: 0 20px; }
+        .card {
+            background: white; padding: 22px; margin-bottom: 22px;
+            border-radius: 14px; box-shadow: 0 4px 14px #0f172a0b;
+            overflow-x: auto;
+        }
+        .stats { display: flex; gap: 16px; flex-wrap: wrap; }
+        .stat { flex: 1; min-width: 150px; background: #f8fafc; padding: 16px; border-radius: 10px; }
+        .number { font-size: 28px; font-weight: 700; }
+        form p { margin: 14px 0; }
+        input, select {
+            max-width: 100%; padding: 10px; border: 1px solid #cbd5e1;
+            border-radius: 7px; font: inherit;
+        }
+        button, .button {
+            display: inline-block; background: #2563eb; color: white;
+            border: 0; border-radius: 8px; padding: 10px 14px;
+            cursor: pointer; text-decoration: none; font: inherit;
+        }
+        button:hover, .button:hover { background: #1d4ed8; }
+        table { width: 100%; border-collapse: collapse; min-width: 620px; }
+        th, td { text-align: left; padding: 13px 10px; border-bottom: 1px solid #e2e8f0; }
+        th { background: #f8fafc; }
+        .message { background: #dcfce7; padding: 12px; border-radius: 8px; margin-bottom: 12px; }
+        .errorlist { color: #b42318; }
+        .overdue { color: #b42318; font-weight: 600; }
+        .status { color: #047857; font-weight: 600; }
+    </style>
+</head>
+<body>
+<header>
+    <h1>LAMS — Circulation Desk</h1>
+    <p>Issue books and manage active loans.</p>
+    <nav>
+        <a href="{% url 'home' %}">Dashboard</a>
+        <a href="{% url 'returned_loans' %}">Returned Loans</a>
+        <a href="{% url 'admin:index' %}">Admin Panel</a>
+    </nav>
+</header>
+
+<main>
+    {% if messages %}
+        {% for message in messages %}
+            <div class="message">{{ message }}</div>
+        {% endfor %}
+    {% endif %}
+
+    <section class="card">
+        <h2>Circulation Overview</h2>
+        <div class="stats">
+            <div class="stat">
+                <p>Active Loans</p>
+                <div class="number">{{ active_count }}</div>
+            </div>
+            <div class="stat">
+                <p>Overdue Loans</p>
+                <div class="number">{{ overdue_count }}</div>
+            </div>
+        </div>
+    </section>
+
+    <section class="card">
+        <h2>Issue a Book</h2>
+        <form method="post">
+            {% csrf_token %}
+            {{ form.as_p }}
+            <button type="submit">Issue Book</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Book Availability</h2>
+        <input
+            type="search"
+            id="bookAvailabilitySearch"
+            placeholder="Search books by title..."
+            aria-label="Search book availability"
+            style="width:100%;max-width:450px;padding:12px;margin:12px 0 18px;border:1px solid #cbd5e1;border-radius:8px;font:inherit;"
+        >
+        <table id="bookAvailabilityTable">
+            <thead>
+                <tr><th>Book</th><th>Total Copies</th><th>Issued</th><th>Available</th></tr>
+            </thead>
+            <tbody>
+                {% for item in book_inventory %}
+                    <tr>
+                        <td>{{ item.book.title }}
+<a href="{% url 'book_detail' item.book.id %}">View Details</a></td>
+                        <td>{{ item.book.total_copies }}</td>
+                        <td>{{ item.issued_count }}</td>
+                        <td>{{ item.available_count }}</td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4">No books have been added yet.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        <script>
+            document.getElementById("bookAvailabilitySearch").addEventListener("input", function () {
+                const query = this.value.toLowerCase().trim();
+                document.querySelectorAll("#bookAvailabilityTable tbody tr").forEach(function (row) {
+                    row.hidden = !row.textContent.toLowerCase().includes(query);
+                });
+            });
+        </script>
+    </section>
+
+    <section class="card">
+        <h2>Currently Issued Books</h2>
+        <table>
+            <thead>
+                <tr><th>Book / Member</th><th>Due Date</th><th>Status</th><th>Action</th></tr>
+            </thead>
+            <tbody>
+                {% for loan in active_loans %}
+                    <tr>
+                        <td>
+                            <strong>{{ loan.book.title }}</strong><br>
+                            {{ loan.member.name }}
+                        </td>
+                        <td>{{ loan.due_date|date:"M j, Y" }}</td>
+                        <td>
+                            {% if loan.due_date < today %}
+                                <span class="overdue">Overdue</span>
+                            {% else %}
+                                <span class="status">Issued</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <form method="post" action="{% url 'return_book' loan.id %}">
+                                {% csrf_token %}
+                                <button type="submit">Return</button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr><td colspan="4">There are no active loans.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </section>
+</main>
+</body>
+</html>
